@@ -1,9 +1,10 @@
 const userModel = require("../models/user.model")
 const bcrypt = require('bcryptjs')
 const jwt = require('jsonwebtoken')
+const tokenBlacklistModel = require('../models/blacklist.model')
 
 /**
- * @route registerUserController
+ * @name registerUserController
  * @description Register a new user,expects username,email and password
  * @access Public
  */
@@ -56,11 +57,11 @@ async function registerUserController(req,res){
 }
 
 /**
- * @route loginInUserController
+ * @name loginInUserController
  * @description loginin the user takes email and password in the body
  * @access Public
  */
-async function loginInUserController(req,res){
+async function loginUserController(req,res){
     const {email,password} = req.body
 
     const findUser = await userModel.findOne({email:email})
@@ -94,7 +95,46 @@ async function loginInUserController(req,res){
         }
     })
 }
+
+/**
+ * @name logOutUserController
+ * @description clear token from user cookie and add the token in blacklist
+ * @access Public
+ */
+async function logoutUserController(req,res){
+    const token = req.cookie.token;
+    if(token){
+        await tokenBlacklistModel.create({token})
+    }
+
+    res.clearCookie("token")
+
+    res.status(200).json({
+        message:"User logged out successfully"
+    })
+}
+
+/**
+ * @name getMeController
+ * @description get current logged in user details, expects token in the request cookie
+ * @access Private
+ */
+async function getMeController (req,res){
+    const user = await userModel.findById(req.user.id);
+
+    res.status(200).json({
+        message:"User detailed fetched successfully",
+        user:{
+            id:user.id,
+            username:user.username,
+            email:user.email
+        }
+    })
+}
+
 module.exports = {
     registerUserController,
-    loginInUserController
+    loginUserController,
+    logoutUserController,
+    getMeController
 }
